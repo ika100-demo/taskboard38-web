@@ -8,7 +8,12 @@ import { validateTask } from "@/lib/tasks/validate";
 const task = { id: "1", title: "Buy milk", due_date: "2026-12-24", created_at: "2026-12-01T10:00:00Z" };
 
 function json(status: number, body: unknown): Response {
+  if (status === 204) return new Response(null, { status });
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+}
+
+function text(status: number, body: string): Response {
+  return new Response(body, { status, headers: { "content-type": "text/plain" } });
 }
 
 beforeEach(() => {
@@ -51,6 +56,24 @@ describe("AC-001.6 listTasks failures", () => {
   it.each([503, 500, 404, 201, 204])("AC-001.6 reports not ok for status %i", async (status) => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(status, [task])));
     expect(await listTasks()).toEqual({ ok: false });
+  });
+
+  it("AC-001.6 reports not ok for a 200 with a non-JSON body", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(text(200, "<html>oops</html>")));
+    expect(await listTasks()).toEqual({ ok: false });
+  });
+
+  it("AC-001.6 reports not ok for a 200 with a JSON body that is not an array", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, {})));
+    expect(await listTasks()).toEqual({ ok: false });
+  });
+
+  it("AC-001.6 limits the request to 3000 ms", async () => {
+    const timeout = vi.spyOn(AbortSignal, "timeout");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, [])));
+    await listTasks();
+    expect(timeout).toHaveBeenCalledWith(3000);
+    timeout.mockRestore();
   });
 });
 
@@ -132,6 +155,27 @@ describe("AC-001.7 postTask failures", () => {
   it.each([503, 500, 400, 200])("AC-001.7 fails for status %i", async (status) => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(status, { detail: "x" })));
     expect(await postTask({ title: "x", due_date: null })).toEqual({ kind: "failed" });
+  });
+
+  it("AC-001.7 fails for a 201 with a non-JSON body", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(text(201, "created")));
+    expect(await postTask({ title: "x", due_date: null })).toEqual({ kind: "failed" });
+  });
+
+  it.each([[{}], [{ id: "1" }], [{ ...task, title: 5 }], [[task]]])(
+    "AC-001.7 fails for a 201 with a malformed task body %j",
+    async (body) => {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(201, body)));
+      expect(await postTask({ title: "x", due_date: null })).toEqual({ kind: "failed" });
+    },
+  );
+
+  it("AC-001.7 limits the request to 5000 ms", async () => {
+    const timeout = vi.spyOn(AbortSignal, "timeout");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(201, task)));
+    await postTask({ title: "x", due_date: null });
+    expect(timeout).toHaveBeenCalledWith(5000);
+    timeout.mockRestore();
   });
 
   it("AC-001.7 fails for a 422 whose detail is not a list", async () => {

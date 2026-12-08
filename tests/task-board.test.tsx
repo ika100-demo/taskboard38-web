@@ -88,6 +88,8 @@ describe("TaskBoard", () => {
     const input = await screen.findByLabelText("Title");
     await waitFor(() => expect(screen.getByText(message)).toBeInTheDocument());
     expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input).toHaveAttribute("aria-describedby", "task-title-error");
+    expect(screen.getByText(message)).toHaveAttribute("id", "task-title-error");
     expect(input).toHaveValue(title);
     expect(screen.getByLabelText("Due date (optional)")).toHaveValue("2026-12-24");
     expect(createTaskAction).not.toHaveBeenCalled();
@@ -101,6 +103,10 @@ describe("TaskBoard", () => {
     submit();
     expect(await screen.findByText("Title rejected")).toBeInTheDocument();
     expect(screen.getByText("Date rejected")).toBeInTheDocument();
+    expect(screen.getByText("Title rejected")).toHaveAttribute("id", "task-title-error");
+    expect(screen.getByText("Date rejected")).toHaveAttribute("id", "task-due-date-error");
+    expect(screen.getByLabelText("Title")).toHaveAttribute("aria-describedby", "task-title-error");
+    expect(screen.getByLabelText("Due date (optional)")).toHaveAttribute("aria-describedby", "task-due-date-error");
     expect(screen.getByLabelText("Title")).toHaveValue("Buy milk");
     expect(screen.getByLabelText("Due date (optional)")).toHaveValue("2026-12-24");
     expect(screen.getAllByRole("listitem")).toHaveLength(1);
