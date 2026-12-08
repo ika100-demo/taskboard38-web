@@ -1,7 +1,7 @@
 ---
 spec_id: 001-start-page-listing-all-tasks-and
 title: Start page listing all tasks and creating a task through the Task API
-status: building
+status: done
 priority: P1
 shape: web-nextjs
 parent: ika100-demo/taskboard38-gitops:001-persistent-tasks-in-postgres-viewed-and
@@ -171,3 +171,4 @@ Wire tests/contract/adapter.ts to the create form; it must accept `loc` both as 
 - 2026-12-08 created from the system plan, with its criteria (spec 147)
 - 2026-12-08 approved
 - 2026-12-08 building
+- 2026-12-08 done
